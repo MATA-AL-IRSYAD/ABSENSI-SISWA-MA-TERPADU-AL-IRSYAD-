@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABSENSI MA TERPADU AL-IRSYAD</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --irsyad-teal: #007f7a;
+      --irsyad-teal-dark: #005e5a;
+      --irsyad-gold: #d4e400;
+      --irsyad-gold-soft: #f5f9c8;
+      --irsyad-bg: #eef4f3;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background-color: var(--irsyad-bg);
+    }
+  </style>
+</head>
+<body class="text-slate-900 min-h-screen antialiased">
+
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 bg-[#007f7a] text-white border-b-4 border-[#d4e400] shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 py-3 space-y-2.5">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-[#005e5a] border-2 border-[#d4e400] flex items-center justify-center text-xs font-extrabold text-[#d4e400] shrink-0">
+            AI
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#d4e400] shrink-0" id="syncDot"></span>
+              <span class="text-xs font-bold text-teal-50 truncate" id="syncStatus">Online — Firebase</span>
+              <button type="button" onclick="testFirebaseConnection()" class="text-[11px] font-extrabold text-[#d4e400] hover:underline shrink-0">Cek</button>
+            </div>
+            <p class="text-[11px] font-bold tracking-wide text-white/95 truncate">MA TERPADU AL IRSYAD</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 bg-[#005e5a] p-1 rounded-full border border-white/15">
+          <button type="button" onclick="switchTab('absen')" id="tab-absen" class="px-3 py-1 rounded-full text-xs font-extrabold bg-[#d4e400] text-[#004643]">Absen</button>
+          <button type="button" onclick="switchTab('rekap')" id="tab-rekap" class="px-3 py-1 rounded-full text-xs font-bold text-teal-100 hover:text-white">Rekap</button>
+          <button type="button" onclick="switchTab('anggota')" id="tab-anggota" class="px-3 py-1 rounded-full text-xs font-bold text-teal-100 hover:text-white">Anggota</button>
+        </div>
+      </div>
+
+      <!-- Filter Ringkas -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <select id="kelasSelect" onchange="onFilterChange()" class="rounded-xl border border-white/20 bg-[#005e5a] text-white px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#d4e400]">
+          <option value="all">Semua Kelas</option>
+          <option value="10">Kelas 10</option>
+          <option value="11">Kelas 11</option>
+          <option value="12">Kelas 12</option>
+        </select>
+
+        <select id="genderFilterSelect" onchange="onGenderChange()" class="rounded-xl border border-white/20 bg-[#005e5a] text-white px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#d4e400]">
+          <option value="ikhwan">Ikhwan</option>
+          <option value="akhwat">Akhwat</option>
+          <option value="all">Semua Gender</option>
+        </select>
+
+        <input type="date" id="tanggalInput" onchange="onFilterChange()" class="rounded-xl border border-white/20 bg-[#005e5a] text-white px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#d4e400]" />
+
+        <select id="kegiatanSelect" onchange="onFilterChange()" class="rounded-xl border border-white/20 bg-[#005e5a] text-white px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#d4e400]">
+          <option value="shubuh">Sholat Shubuh</option>
+          <option value="kajian_subuh">Kajian Subuh</option>
+          <option value="dzuhur">Sholat Dzuhur</option>
+          <option value="ashar">Sholat Ashar</option>
+          <option value="maghrib">Sholat Maghrib</option>
+          <option value="isya">Sholat Isya</option>
+          <option value="tawasulan">Tawasulan</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-4 space-y-3.5 pb-24">
+
+    <!-- TAB 1: ABSEN -->
+    <div id="view-absen" class="space-y-3.5">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onclick="setQuickDate(0)" class="px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-[#007f7a]/25 text-[#005e5a] hover:bg-[#e3f2f1]">Hari Ini</button>
+          <button type="button" onclick="setQuickDate(-1)" class="px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-[#007f7a]/25 text-[#005e5a] hover:bg-[#e3f2f1]">Kemarin</button>
+          <button type="button" onclick="batchFillEmpty('hadir')" class="px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#007f7a] text-white hover:bg-[#005e5a]">✓ Hadirkan Kosong</button>
+          <button type="button" onclick="openResetModal()" class="px-3 py-1.5 rounded-full text-xs font-extrabold bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100">↺ Reset Kelas</button>
+        </div>
+        <button type="button" onclick="openShareModal('daily')" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-[#d4e400] text-[#004643] border border-[#007f7a]/30 hover:brightness-95">
+          Salin & WA
+        </button>
+      </div>
+
+      <input id="searchInput" type="text" oninput="renderStudentList()" placeholder="Cari nama..." class="w-full rounded-2xl border border-[#007f7a]/25 bg-white px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#007f7a]/35" />
+
+      <div id="summaryStrip" class="flex gap-1.5 overflow-x-auto pb-1 text-xs font-bold"></div>
+
+      <div id="studentList" class="space-y-3"></div>
+    </div>
+
+    <!-- TAB 2: REKAP (Default Format 2) -->
+    <div id="view-rekap" class="hidden space-y-3.5">
+      <div class="bg-white rounded-2xl border-2 border-[#007f7a]/20 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex gap-1.5 flex-wrap">
+            <button type="button" onclick="setRekapMode('harian')" id="rekapBtn-harian" class="rekap-mode-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#007f7a] text-white">Harian</button>
+            <button type="button" onclick="setRekapMode('mingguan')" id="rekapBtn-mingguan" class="rekap-mode-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#e6f2f1] text-[#005e5a]">7 Hari</button>
+            <button type="button" onclick="setRekapMode('bulanan')" id="rekapBtn-bulanan" class="rekap-mode-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#e6f2f1] text-[#005e5a]">Bulanan</button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <select id="rekapFormatSelect" onchange="generateRekap()" class="rounded-full border border-[#007f7a]/30 bg-[#f5f9c8] text-[#004643] px-3 py-1.5 text-xs font-extrabold">
+              <option value="format2" selected>Format 2 (7x)</option>
+              <option value="format1">Format 1</option>
+              <option value="format3">Format 3 (Custom)</option>
+            </select>
+            <button type="button" onclick="openShareModal('rekap')" class="px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#005e5a] text-white">Mentor</button>
+          </div>
+        </div>
+
+        <div id="rekapFormat3Box" class="hidden rounded-xl border border-[#007f7a]/25 bg-[#eef4f3] p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-bold">
+            <span class="text-[#005e5a]">Pilih Waktu (Format 3)</span>
+            <button type="button" onclick="toggleAllRekapTimes(false)" class="text-slate-500 hover:underline">Kosongkan</button>
+          </div>
+          <div id="rekapTimesChecks" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <input type="date" id="rekapStart" onchange="generateRekap()" class="rounded-xl border border-slate-200 bg-[#f4f8f7] px-3 py-2 text-xs font-bold" />
+          <input type="date" id="rekapEnd" onchange="generateRekap()" class="rounded-xl border border-slate-200 bg-[#f4f8f7] px-3 py-2 text-xs font-bold" />
+        </div>
+
+        <p id="rekapRuleNote" class="text-xs text-slate-500"></p>
+        <textarea id="rekapOutput" rows="14" readonly class="w-full rounded-xl border border-[#007f7a]/20 bg-[#f7faf9] p-3 text-xs font-mono leading-relaxed"></textarea>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="copyText(document.getElementById('rekapOutput').value)" class="py-2.5 rounded-xl bg-[#005e5a] text-white text-xs font-extrabold hover:bg-[#004643]">📋 Salin</button>
+          <button type="button" onclick="sendWhatsApp(document.getElementById('rekapOutput').value)" class="py-2.5 rounded-xl bg-[#d4e400] text-[#004643] border border-[#007f7a]/30 text-xs font-extrabold hover:brightness-95">💬 Kirim WA</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: ANGGOTA & MENTOR -->
+    <div id="view-anggota" class="hidden space-y-3.5">
+      <section class="bg-white rounded-2xl border border-[#007f7a]/20 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-[#005e5a]">Tambah Anggota (<span id="manageKelasLabel">Kelas 10</span>)</h2>
+          <select id="newMemberGender" class="rounded-lg border border-[#007f7a]/30 bg-[#eef4f3] px-2.5 py-1 text-xs font-bold text-[#005e5a]">
+            <option value="ikhwan">Ikhwan</option>
+            <option value="akhwat">Akhwat</option>
+          </select>
+        </div>
+        <textarea id="smartMemberInput" rows="3" placeholder="Ahmad, Budi, Citra atau 1. Ahmad&#10;2. Budi" class="w-full rounded-xl border border-slate-200 bg-[#f4f8f7] p-3 text-sm"></textarea>
+        <div class="flex items-center justify-between">
+          <span id="parsedPreview" class="text-xs text-slate-500">0 nama</span>
+          <button type="button" onclick="addSmartMembers()" class="px-4 py-2 rounded-xl bg-[#007f7a] text-white text-xs font-extrabold hover:bg-[#005e5a]">+ Tambah</button>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-2xl border border-[#007f7a]/20 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-[#005e5a]">Daftar Anggota</h2>
+          <span id="manageMemberCount" class="text-xs font-bold px-2 py-0.5 rounded-full bg-[#e6f2f1] text-[#005e5a]">0</span>
+        </div>
+        <div id="manageMemberList" class="divide-y divide-slate-100"></div>
+      </section>
+
+      <section class="bg-white rounded-2xl border border-[#007f7a]/20 p-4 space-y-3">
+        <h2 class="text-sm font-extrabold text-[#005e5a]">Mentor Pendamping</h2>
+        <div class="flex gap-2">
+          <input id="newMentorInput" type="text" placeholder="Nama mentor..." class="flex-1 rounded-xl border border-slate-200 bg-[#f4f8f7] px-3 py-2 text-sm" onkeydown="if(event.key==='Enter') addMentor()" />
+          <button type="button" onclick="addMentor()" class="px-4 py-2 rounded-xl bg-[#005e5a] text-white text-xs font-extrabold">+ Mentor</button>
+        </div>
+        <div id="mentorManageList" class="divide-y divide-slate-100 border border-slate-100 rounded-xl"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal Reset Keterangan Kelas -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50">
+    <div class="bg-white rounded-2xl border-2 border-[#007f7a]/30 shadow-2xl max-w-sm w-full p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-[#005e5a]">Reset Keterangan Kelas</h3>
+        <button type="button" onclick="closeResetModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">✕</button>
+      </div>
+
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Target Kelas</label>
+          <select id="resetKelasSelect" class="w-full rounded-xl border border-slate-200 bg-[#f4f8f7] px-3 py-2 font-bold">
+            <option value="10">Kelas 10</option>
+            <option value="11">Kelas 11</option>
+            <option value="12">Kelas 12</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Keterangan yang Direset</label>
+          <select id="resetStatusSelect" class="w-full rounded-xl border border-slate-200 bg-[#f4f8f7] px-3 py-2 font-bold">
+            <option value="all">Semua Keterangan (Kegiatan Ini)</option>
+            <option value="hadir">✅ Hadir</option>
+            <option value="sakit">🆘 Sakit</option>
+            <option value="izin">ℹ️ Izin</option>
+            <option value="alfa">❌ Alfa</option>
+            <option value="haid">⭕ Haid</option>
+            <option value="pulang">🏡 Pulang</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100">Batal</button>
+        <button type="button" onclick="executeResetClass()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-600 text-white hover:bg-rose-700">Reset Sekarang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Salin & WA (Default Format 2) -->
+  <div id="shareModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50">
+    <div class="bg-white rounded-2xl border-2 border-[#007f7a]/30 shadow-2xl max-w-lg w-full p-5 space-y-3.5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-[#005e5a]">Salin & Kirim WhatsApp</h3>
+        <button type="button" onclick="closeShareModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">✕</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <select id="hubFormat" onchange="refreshShareModal()" class="rounded-xl border border-slate-200 bg-[#f4f8f7] px-2 py-2 text-xs font-bold">
+          <option value="format2" selected>Format 2 (7x)</option>
+          <option value="format1">Format 1</option>
+          <option value="format3">Format 3 (Custom)</option>
+        </select>
+        <select id="hubGender" onchange="refreshShareModal()" class="rounded-xl border border-slate-200 bg-[#f4f8f7] px-2 py-2 text-xs font-bold">
+          <option value="ikhwan">Ikhwan</option>
+          <option value="akhwat">Akhwat</option>
+          <option value="all">Pisah Gender</option>
+        </select>
+        <select id="hubGroup" onchange="refreshShareModal()" class="rounded-xl border border-slate-200 bg-[#f4f8f7] px-2 py-2 text-xs font-bold">
+          <option value="class_gender">Kelas → Gender</option>
+          <option value="class_only">Per Kelas</option>
+          <option value="flat">Gabung</option>
+        </select>
+      </div>
+
+      <div id="hubCustomTimesBox" class="hidden rounded-xl border border-[#007f7a]/25 bg-[#eef4f3] p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between text-[11px] font-bold">
+          <span class="text-[#005e5a]">Pilih Waktu (Format 3)</span>
+          <button type="button" onclick="toggleAllHubTimes(false)" class="text-slate-500 hover:underline">Kosongkan</button>
+        </div>
+        <div id="hubTimesChecks" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs"></div>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-[#f4f8f7] p-2.5 space-y-1.5">
+        <span class="text-[11px] font-bold text-[#005e5a]">Mentor Pendamping</span>
+        <div id="hubMentorChecks" class="flex flex-wrap gap-1.5 text-xs"></div>
+      </div>
+
+      <textarea id="hubPreview" rows="10" readonly class="w-full rounded-xl border border-slate-200 bg-[#f7faf9] p-3 text-xs font-mono leading-relaxed"></textarea>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="copyText(document.getElementById('hubPreview').value)" class="py-2.5 rounded-xl bg-[#005e5a] text-white text-xs font-extrabold">📋 Salin</button>
+        <button type="button" onclick="sendWhatsApp(document.getElementById('hubPreview').value)" class="py-2.5 rounded-xl bg-[#d4e400] text-[#004643] border border-[#007f7a]/30 text-xs font-extrabold">💬 Kirim WA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-5 space-y-4">
+      <p id="confirmDesc" class="text-sm font-semibold text-slate-700"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeConfirmModal(false)" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100">Batal</button>
+        <button type="button" onclick="closeConfirmModal(true)" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#007f7a] text-white">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-[#004643] text-[#d4e400] border border-[#d4e400]/50 text-xs font-bold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+
+  <script>
+    const DB_URL = "https://absensi-ma-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const CLASSES = ["10", "11", "12"];
+    const KEGIATAN_ORDER = ["shubuh", "kajian_subuh", "dzuhur", "ashar", "maghrib", "isya", "tawasulan"];
+    const HISTORY_DAYS = 7;
+
+    const STATUS_META = {
+      hadir:  { label: "HADIR",  emoji: "✅", dot: "bg-emerald-500", card: "bg-emerald-50/70 border-emerald-500", badge: "bg-emerald-100 text-emerald-900 border-emerald-300", active: "bg-[#007f7a] text-white border-[#007f7a]" },
+      sakit:  { label: "SAKIT",  emoji: "🆘", dot: "bg-amber-400",   card: "bg-amber-50/70 border-amber-400",     badge: "bg-amber-100 text-amber-900 border-amber-300",     active: "bg-amber-500 text-white border-amber-500" },
+      izin:   { label: "IZIN",   emoji: "ℹ️", dot: "bg-sky-500",     card: "bg-sky-50/70 border-sky-500",         badge: "bg-sky-100 text-sky-900 border-sky-300",         active: "bg-sky-600 text-white border-sky-600" },
+      alfa:   { label: "ALFA",   emoji: "❌", dot: "bg-rose-500",    card: "bg-rose-50/70 border-rose-500",       badge: "bg-rose-100 text-rose-900 border-rose-300",       active: "bg-rose-600 text-white border-rose-600" },
+      haid:   { label: "HAID",   emoji: "⭕", dot: "bg-pink-500",    card: "bg-pink-50/70 border-pink-400",       badge: "bg-pink-100 text-pink-900 border-pink-300",       active: "bg-pink-600 text-white border-pink-600" },
+      pulang: { label: "PULANG", emoji: "🏡", dot: "bg-lime-500",    card: "bg-[#f8fae0] border-[#9bb000]",       badge: "bg-[#eef5b5] text-[#3f4a00] border-[#b7cc00]",   active: "bg-[#6f7e00] text-white border-[#6f7e00]" }
+    };
+
+    const KEGIATAN_LABEL = {
+      shubuh: "Shubuh", kajian_subuh: "Kajian", dzuhur: "Dzuhur",
+      ashar: "Ashar", maghrib: "Maghrib", isya: "Isya", tawasulan: "Tawasulan"
+    };
+
+    let currentTab = "absen";
+    let shareSource = "daily";
+    let rows = [];
+    let attendanceByKey = {};
+    let historyByKey = {};
+    let mentors = {};
+    let selectedMentorIds = new Set();
+    let confirmResolver = null;
+    let requestSeq = 0;
+    let reasonTimers = {};
+    let timesChecksReady = false;
+
+    function formatDateLocal(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function formatIndonesianDate(dateStr) {
+      const d = new Date(dateStr + "T00:00:00");
+      return isNaN(d.getTime()) ? dateStr : d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    }
+    function getTodayStr() { return formatDateLocal(new Date()); }
+    function getKelasFilter() { return document.getElementById("kelasSelect").value; }
+    function getGenderFilter() { return document.getElementById("genderFilterSelect").value; }
+    function getTargetClasses() { return getKelasFilter() === "all" ? CLASSES : [getKelasFilter()]; }
+    function getManageClass() { return getKelasFilter() === "all" ? "10" : getKelasFilter(); }
+    function getTanggal() { return document.getElementById("tanggalInput").value; }
+    function getKegiatan() { return document.getElementById("kegiatanSelect").value; }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("opacity-0");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add("opacity-0"), 2200);
+    }
+
+    function setSyncStatus(ok, text) {
+      document.getElementById("syncDot").className = "w-2 h-2 rounded-full shrink-0 " + (ok ? "bg-[#d4e400]" : "bg-rose-400");
+      document.getElementById("syncStatus").textContent = text;
+    }
+
+    function cacheSave(k, v) { try { localStorage.setItem("absensi_ma_" + k, JSON.stringify(v)); } catch (_) {} }
+    function cacheLoad(k) { try { const r = localStorage.getItem("absensi_ma_" + k); return r ? JSON.parse(r) : null; } catch (_) { return null; } }
+
+    async function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try { await navigator.clipboard.writeText(text); showToast("Tersalin"); return; } catch (_) {}
+      }
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); showToast("Tersalin"); } catch (_) { showToast("Gagal salin"); }
+      document.body.removeChild(ta);
+    }
+
+    function sendWhatsApp(text) {
+      if (!text || !text.trim()) return showToast("Teks kosong");
+      window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener,noreferrer");
+    }
+
+    function askConfirm(msg) {
+      return new Promise(resolve => {
+        confirmResolver = resolve;
+        document.getElementById("confirmDesc").textContent = msg;
+        const m = document.getElementById("confirmModal");
+        m.classList.remove("hidden"); m.classList.add("flex");
+      });
+    }
+    function closeConfirmModal(ok) {
+      const m = document.getElementById("confirmModal");
+      m.classList.add("hidden"); m.classList.remove("flex");
+      if (confirmResolver) { confirmResolver(ok); confirmResolver = null; }
+    }
+
+    async function fbRequest(path, method = "GET", body = null) {
+      const opts = { method };
+      if (body !== null) { opts.headers = { "Content-Type": "application/json" }; opts.body = JSON.stringify(body); }
+      const res = await fetch(`${DB_URL}/${path}.json`, opts);
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setSyncStatus(false, `Firebase: ${data?.error || res.status}`);
+        throw new Error(data?.error || res.status);
+      }
+      setSyncStatus(true, "Online — Firebase");
+      return data;
+    }
+
+    async function testFirebaseConnection() {
+      try { await fbRequest("members", "GET"); showToast("Firebase terhubung"); }
+      catch (e) { showToast("Gagal: " + e.message); }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ["absen", "rekap", "anggota"].forEach(t => {
+        document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById("tab-" + t);
+        btn.className = "px-3 py-1 rounded-full text-xs " + (t === tab ? "font-extrabold bg-[#d4e400] text-[#004643]" : "font-bold text-teal-100 hover:text-white");
+      });
+      if (tab === "rekap") { initTimesChecks(); generateRekap(); }
+      if (tab === "anggota") { renderManageMembers(); renderMentorManageList(); }
+    }
+
+    function setQuickDate(offset) {
+      const d = new Date(); d.setDate(d.getDate() + offset);
+      document.getElementById("tanggalInput").value = formatDateLocal(d);
+      onFilterChange();
+    }
+
+    async function onGenderChange() {
+      const g = getGenderFilter();
+      if (g === "ikhwan" || g === "akhwat") document.getElementById("hubGender").value = g;
+      renderSummary();
+      renderStudentList();
+      if (currentTab === "rekap") await generateRekap();
+    }
+
+    async function onFilterChange() {
+      await loadData();
+      if (currentTab === "rekap") await generateRekap();
+    }
+
+    function buildRowsFromMap(cls, obj) {
+      return Object.entries(obj || {})
+        .map(([id, m]) => ({ kelas: cls, id, name: m?.name || "", gender: m?.gender === "akhwat" ? "akhwat" : "ikhwan" }))
+        .sort((a, b) => a.name.localeCompare(b.name, "id"));
+    }
+
+    function getVisibleRows() {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const g = getGenderFilter();
+      return rows.filter(r => (!q || r.name.toLowerCase().includes(q)) && (g === "all" || r.gender === g));
+    }
+
+    function getLastNDates(endStr, n) {
+      const list = [], base = new Date(endStr + "T00:00:00");
+      for (let i = n - 1; i >= 0; i--) { const d = new Date(base); d.setDate(base.getDate() - i); list.push(formatDateLocal(d)); }
+      return list;
+    }
+
+    async function loadData() {
+      const seq = ++requestSeq;
+      const targetClasses = getTargetClasses();
+      const tanggal = getTanggal(), kegiatan = getKegiatan();
+      document.getElementById("manageKelasLabel").textContent = `Kelas ${getManageClass()}`;
+
+      mentors = cacheLoad("mentors") || {};
+      let cRows = [], cAtt = {};
+      targetClasses.forEach(cls => {
+        cRows = cRows.concat(buildRowsFromMap(cls, cacheLoad(`members_${cls}`) || {}));
+        const a = cacheLoad(`att_${cls}_${tanggal}_${kegiatan}`) || {};
+        Object.entries(a).forEach(([id, rec]) => { cAtt[`${cls}:${id}`] = rec; });
+      });
+      if (targetClasses.length > 1) cRows.sort((a, b) => a.kelas.localeCompare(b.kelas) || a.name.localeCompare(b.name, "id"));
+      rows = cRows; attendanceByKey = cAtt;
+      renderSummary(); renderStudentList(); renderManageMembers(); renderMentorManageList();
+
+      const dates7 = getLastNDates(tanggal, HISTORY_DAYS);
+      const settled = await Promise.allSettled([
+        fbRequest("mentors"),
+        ...targetClasses.map(async cls => {
+          const [mData, allAtt] = await Promise.all([
+            fbRequest(`members/kelas_${cls}`),
+            fbRequest(`attendance/kelas_${cls}`).catch(() => ({}))
+          ]);
+          return { cls, mData: mData || {}, allAtt: allAtt || {} };
+        })
+      ]);
+      if (seq !== requestSeq) return;
+
+      if (settled[0].status === "fulfilled" && settled[0].value) { mentors = settled[0].value; cacheSave("mentors", mentors); }
+
+      let nextRows = [], nextAtt = {}, nextHist = {};
+      settled.slice(1).forEach(res => {
+        if (res.status !== "fulfilled") return;
+        const { cls, mData, allAtt } = res.value;
+        cacheSave(`members_${cls}`, mData);
+        const dayAtt = allAtt?.[tanggal]?.[kegiatan] || {};
+        cacheSave(`att_${cls}_${tanggal}_${kegiatan}`, dayAtt);
+        const clsRows = buildRowsFromMap(cls, mData);
+        nextRows = nextRows.concat(clsRows);
+        Object.entries(dayAtt).forEach(([id, rec]) => { nextAtt[`${cls}:${id}`] = rec; });
+        clsRows.forEach(r => { nextHist[`${cls}:${r.id}`] = dates7.map(d => allAtt?.[d]?.[kegiatan]?.[r.id]?.status || ""); });
+      });
+
+      if (nextRows.length) {
+        if (targetClasses.length > 1) nextRows.sort((a, b) => a.kelas.localeCompare(b.kelas) || a.name.localeCompare(b.name, "id"));
+        rows = nextRows;
+      }
+      attendanceByKey = nextAtt; historyByKey = nextHist;
+      renderSummary(); renderStudentList(); renderManageMembers(); renderMentorManageList();
+    }
+
+    function renderSummary() {
+      const vis = getVisibleRows(), g = getGenderFilter();
+      const counts = { hadir: 0, sakit: 0, izin: 0, alfa: 0, haid: 0, pulang: 0, kosong: 0 };
+      vis.forEach(r => { const st = attendanceByKey[`${r.kelas}:${r.id}`]?.status; if (st && counts[st] !== undefined) counts[st]++; else counts.kosong++; });
+      const keys = g === "ikhwan" ? ["hadir", "sakit", "izin", "alfa", "pulang"] : Object.keys(STATUS_META);
+      document.getElementById("summaryStrip").innerHTML = keys.map(k =>
+        `<span class="px-2.5 py-1 rounded-full bg-white border border-[#007f7a]/20 text-[#005e5a] shrink-0">${STATUS_META[k].emoji} ${STATUS_META[k].label}: ${counts[k]}</span>`
+      ).join("") + `<span class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600 shrink-0">⬜ Belum: ${counts.kosong}</span>`;
+    }
+
+    function renderStudentList() {
+      const list = document.getElementById("studentList");
+      const vis = getVisibleRows();
+      if (!vis.length) { list.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">Belum ada anggota.</div>`; return; }
+
+      list.innerHTML = vis.map((r, idx) => {
+        const keyId = `${r.kelas}:${r.id}`;
+        const rec = attendanceByKey[keyId] || {};
+        const st = rec.status || "", alasan = rec.alasan || "";
+        const meta = STATUS_META[st] || null;
+        const hist = historyByKey[keyId] || [];
+        const validHist = hist.filter(Boolean);
+        const pct = validHist.length ? Math.round((validHist.filter(x => x === "hadir").length / validHist.length) * 100) : 0;
+
+        const allowedKeys = r.gender === "ikhwan"
+          ? ["hadir", "sakit", "izin", "alfa", "pulang"]
+          : ["hadir", "sakit", "izin", "alfa", "haid", "pulang"];
+
+        const dots = Array.from({ length: HISTORY_DAYS }, (_, i) => {
+          const hs = hist[i] || "";
+          return `<span class="w-2.5 h-2.5 rounded-full inline-block ${hs ? (STATUS_META[hs]?.dot || "bg-slate-200") : "bg-slate-200"}"></span>`;
+        }).join("");
+
+        const btns = allowedKeys.map(k => {
+          const m = STATUS_META[k];
+          return `<button type="button" onclick="handleStatusClick('${r.kelas}','${r.id}','${k}')" class="px-3 py-2 rounded-xl text-xs font-extrabold border transition ${st === k ? m.active : "bg-white text-slate-700 border-slate-200 hover:bg-[#eef4f3]"}">${m.label}</button>`;
+        }).join("");
+
+        return `
+          <div class="rounded-2xl border-2 p-4 space-y-3 transition ${meta ? meta.card : "bg-white border-[#007f7a]/20"}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-8 h-8 rounded-full border-2 border-[#007f7a] bg-[#eef4f3] flex items-center justify-center text-xs font-extrabold text-[#005e5a] shrink-0">${idx + 1}</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-sm font-extrabold text-slate-900 uppercase truncate">${escapeHtml(r.name)}</span>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/90 text-[#005e5a] border border-[#007f7a]/20">Kls ${r.kelas}</span>
+                  </div>
+                  <div class="flex items-center gap-2 mt-1">
+                    <span class="text-[10px] font-bold text-slate-400">7H</span>
+                    <div class="flex items-center gap-1">${dots}</div>
+                    <span class="text-[11px] font-extrabold text-[#005e5a] bg-[#e6f2f1] px-2 py-0.5 rounded-full border border-[#007f7a]/20">${pct}%</span>
+                  </div>
+                </div>
+              </div>
+              <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full border shrink-0 ${meta ? meta.badge : "bg-slate-100 text-slate-500 border-slate-200"}">
+                ${meta ? `${meta.emoji} ${meta.label}` : "BELUM"}
+              </span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">${btns}</div>
+            ${st === "izin" ? `<input type="text" value="${escapeHtml(alasan)}" placeholder="Alasan izin..." oninput="onReasonInput('${r.kelas}','${r.id}',this.value)" onblur="saveIzinReason('${r.kelas}','${r.id}',this.value)" class="w-full rounded-xl border border-sky-200 bg-white px-3 py-2 text-xs font-semibold" />` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function handleStatusClick(kelas, id, nextStatus) {
+      const keyId = `${kelas}:${id}`;
+      const cur = attendanceByKey[keyId]?.status || "";
+      if (cur === nextStatus) return;
+
+      if (cur) {
+        const name = rows.find(x => x.kelas === kelas && x.id === id)?.name || "Anggota";
+        if (!await askConfirm(`${name} sudah ${STATUS_META[cur].label}. Ubah ke ${STATUS_META[nextStatus].label}?`)) return;
+      }
+
+      const prevReason = attendanceByKey[keyId]?.alasan || "";
+      attendanceByKey[keyId] = { status: nextStatus, alasan: nextStatus === "izin" ? prevReason : "" };
+      if (historyByKey[keyId]) historyByKey[keyId][HISTORY_DAYS - 1] = nextStatus;
+
+      const tanggal = getTanggal(), kegiatan = getKegiatan(), prefix = kelas + ":", clsMap = {};
+      Object.entries(attendanceByKey).forEach(([k, v]) => { if (k.startsWith(prefix)) clsMap[k.slice(prefix.length)] = v; });
+      cacheSave(`att_${kelas}_${tanggal}_${kegiatan}`, clsMap);
+
+      renderSummary(); renderStudentList();
+      try { await fbRequest(`attendance/kelas_${kelas}/${tanggal}/${kegiatan}/${id}`, "PUT", attendanceByKey[keyId]); }
+      catch (_) { showToast("Tersimpan lokal"); }
+    }
+
+    function onReasonInput(kelas, id, val) {
+      attendanceByKey[`${kelas}:${id}`] = { status: "izin", alasan: val };
+      clearTimeout(reasonTimers[`${kelas}:${id}`]);
+      reasonTimers[`${kelas}:${id}`] = setTimeout(() => saveIzinReason(kelas, id, val, true), 450);
+    }
+
+    async function saveIzinReason(kelas, id, val, silent = false) {
+      const clean = String(val || "").trim();
+      attendanceByKey[`${kelas}:${id}`] = { status: "izin", alasan: clean };
+      try { await fbRequest(`attendance/kelas_${kelas}/${getTanggal()}/${getKegiatan()}/${id}`, "PATCH", { alasan: clean }); if (!silent) showToast("Alasan tersimpan"); } catch (_) {}
+    }
+
+    async function batchFillEmpty(status) {
+      const tanggal = getTanggal(), kegiatan = getKegiatan(), updatesByCls = {};
+      let count = 0;
+      getVisibleRows().forEach(r => {
+        const k = `${r.kelas}:${r.id}`;
+        if (!attendanceByKey[k]?.status) {
+          attendanceByKey[k] = { status, alasan: "" };
+          updatesByCls[r.kelas] = updatesByCls[r.kelas] || {};
+          updatesByCls[r.kelas][r.id] = { status, alasan: "" };
+          count++;
+        }
+      });
+      if (!count) return showToast("Semua sudah terisi");
+      renderSummary(); renderStudentList();
+      await Promise.allSettled(Object.entries(updatesByCls).map(([cls, upd]) => fbRequest(`attendance/kelas_${cls}/${tanggal}/${kegiatan}`, "PATCH", upd)));
+      showToast(`${count} ditandai HADIR`);
+    }
+
+    // Reset keterangan suatu kelas
+    function openResetModal() {
+      const curCls = getKelasFilter();
+      document.getElementById("resetKelasSelect").value = curCls === "all" ? "10" : curCls;
+      document.getElementById("resetStatusSelect").value = "all";
+      const m = document.getElementById("resetModal"); m.classList.remove("hidden"); m.classList.add("flex");
+    }
+    function closeResetModal() {
+      const m = document.getElementById("resetModal"); m.classList.add("hidden"); m.classList.remove("flex");
+    }
+    async function executeResetClass() {
+      const cls = document.getElementById("resetKelasSelect").value;
+      const targetStatus = document.getElementById("resetStatusSelect").value;
+      const tanggal = getTanggal(), kegiatan = getKegiatan();
+      const label = targetStatus === "all" ? "SEMUA keterangan" : `keterangan ${STATUS_META[targetStatus].label}`;
+
+      closeResetModal();
+      if (!await askConfirm(`Reset ${label} di Kelas ${cls} (${KEGIATAN_LABEL[kegiatan]}, ${tanggal})?`)) return;
+
+      const dayData = (await fbRequest(`attendance/kelas_${cls}/${tanggal}/${kegiatan}`).catch(() => null)) || cacheLoad(`att_${cls}_${tanggal}_${kegiatan}`) || {};
+      const nextDayData = {};
+      const patchNulls = {};
+
+      if (targetStatus === "all") {
+        cacheSave(`att_${cls}_${tanggal}_${kegiatan}`, {});
+        try { await fbRequest(`attendance/kelas_${cls}/${tanggal}/${kegiatan}`, "DELETE"); } catch (_) {}
+      } else {
+        Object.entries(dayData).forEach(([id, rec]) => {
+          if (rec?.status === targetStatus) patchNulls[id] = null;
+          else nextDayData[id] = rec;
+        });
+        cacheSave(`att_${cls}_${tanggal}_${kegiatan}`, nextDayData);
+        try { if (Object.keys(patchNulls).length) await fbRequest(`attendance/kelas_${cls}/${tanggal}/${kegiatan}`, "PATCH", patchNulls); } catch (_) {}
+      }
+
+      showToast(`Kelas ${cls} direset`);
+      await loadData();
+    }
+
+    // Mentor
+    function sortedMentors() { return Object.entries(mentors || {}).sort((a, b) => (a[1]?.name || "").localeCompare(b[1]?.name || "", "id")); }
+    async function addMentor() {
+      const inp = document.getElementById("newMentorInput"), name = inp.value.trim(); if (!name) return;
+      const id = "mnt_" + Date.now();
+      mentors[id] = { name }; cacheSave("mentors", mentors); inp.value = "";
+      renderMentorManageList();
+      try { await fbRequest(`mentors/${id}`, "PUT", { name }); showToast("Mentor ditambah"); } catch (_) {}
+    }
+    async function deleteMentor(id) {
+      if (!await askConfirm(`Hapus mentor "${mentors[id]?.name}"?`)) return;
+      delete mentors[id]; selectedMentorIds.delete(id); cacheSave("mentors", mentors);
+      renderMentorManageList();
+      try { await fbRequest(`mentors/${id}`, "DELETE"); } catch (_) {}
+    }
+    function renderMentorManageList() {
+      const entries = sortedMentors();
+      document.getElementById("mentorManageList").innerHTML = entries.length
+        ? entries.map(([id, m], i) => `<div class="px-3.5 py-2.5 flex items-center justify-between text-sm"><span class="font-semibold">${i + 1}. ${escapeHtml(m.name)}</span><button type="button" onclick="deleteMentor('${id}')" class="text-xs font-bold text-rose-600">Hapus</button></div>`).join("")
+        : `<div class="p-4 text-xs text-slate-400 text-center">Belum ada mentor.</div>`;
+    }
+
+    function buildHeaderWA(gender, dateStr) {
+      const title = gender === "ikhwan" ? "🔰 _*ABSENSI IKHWAN MA TERPADU AL IRSYAD*_🔰"
+        : gender === "akhwat" ? "🔰 _*ABSENSI AKHWAT MA TERPADU AL IRSYAD*_🔰"
+        : "🔰 _*ABSENSI MA TERPADU AL IRSYAD*_🔰";
+      return `${title}\n_${formatIndonesianDate(dateStr)}_`;
+    }
+    function buildFooterMentor() {
+      const chosen = sortedMentors().filter(([id]) => selectedMentorIds.has(id)).map(([, m], i) => `${i + 1}. ${m.name}`);
+      return chosen.length ? `\n\nMentor pendamping : \n${chosen.join("\n")}` : "";
+    }
+
+    function formatGroupedLines(listRows, groupMode, lineBuilder) {
+      if (groupMode === "flat") return listRows.map((r, i) => lineBuilder(r, i)).join("\n");
+      const classesPresent = Array.from(new Set(listRows.map(r => r.kelas))).sort();
+      return classesPresent.map(cls => {
+        const clsRows = listRows.filter(r => r.kelas === cls);
+        if (groupMode === "class_only") return `Kelas ${cls}\n` + clsRows.map((r, i) => lineBuilder(r, i)).join("\n");
+        const sub = ["ikhwan", "akhwat"].map(g => {
+          const gRows = clsRows.filter(r => r.gender === g);
+          return gRows.length ? `${g === "ikhwan" ? "Ikhwan" : "Akhwat"}\n` + gRows.map((r, i) => lineBuilder(r, i)).join("\n") : "";
+        }).filter(Boolean).join("\n\n");
+        return `Kelas ${cls}\n` + sub;
+      }).join("\n\n");
+    }
+
+    // Format 3 checkboxes (default TIDAK terceklis semua)
+    function initTimesChecks() {
+      if (timesChecksReady) return;
+      const html = KEGIATAN_ORDER.map(k =>
+        `<label class="flex items-center gap-1.5 bg-white rounded-lg px-2 py-1 border border-[#007f7a]/25 cursor-pointer"><input type="checkbox" class="time-cb accent-[#007f7a]" value="${k}" onchange="onTimeCheckChange()" /><span>${KEGIATAN_LABEL[k]}</span></label>`
+      ).join("");
+      document.getElementById("hubTimesChecks").innerHTML = html;
+      document.getElementById("rekapTimesChecks").innerHTML = html;
+      timesChecksReady = true;
+    }
+    function onTimeCheckChange() {
+      if (currentTab === "rekap") generateRekap();
+      if (!document.getElementById("shareModal").classList.contains("hidden")) refreshShareModal();
+    }
+    function toggleAllHubTimes(checked) {
+      document.querySelectorAll("#hubTimesChecks .time-cb").forEach(cb => cb.checked = checked);
+      refreshShareModal();
+    }
+    function toggleAllRekapTimes(checked) {
+      document.querySelectorAll("#rekapTimesChecks .time-cb").forEach(cb => cb.checked = checked);
+      generateRekap();
+    }
+
+    async function openShareModal(source) {
+      shareSource = source;
+      initTimesChecks();
+      document.getElementById("hubFormat").value = "format2";
+      const g = getGenderFilter();
+      if (g === "ikhwan" || g === "akhwat") document.getElementById("hubGender").value = g;
+      document.getElementById("hubMentorChecks").innerHTML = sortedMentors().map(([id, m]) =>
+        `<label class="flex items-center gap-1.5 bg-white rounded-lg px-2.5 py-1 border border-slate-200 cursor-pointer"><input type="checkbox" ${selectedMentorIds.has(id) ? "checked" : ""} onchange="selectedMentorIds[this.checked?'add':'delete']('${id}');refreshShareModal()" /><span>${escapeHtml(m.name)}</span></label>`
+      ).join("") || `<span class="text-slate-400">Belum ada mentor</span>`;
+      const m = document.getElementById("shareModal"); m.classList.remove("hidden"); m.classList.add("flex");
+      await refreshShareModal();
+    }
+    function closeShareModal() {
+      const m = document.getElementById("shareModal"); m.classList.add("hidden"); m.classList.remove("flex");
+    }
+
+    async function refreshShareModal() {
+      const fmt = document.getElementById("hubFormat").value;
+      const gender = document.getElementById("hubGender").value;
+      const groupMode = document.getElementById("hubGroup").value;
+      document.getElementById("hubCustomTimesBox").classList.toggle("hidden", fmt !== "format3");
+
+      const filtered = rows.filter(r => gender === "all" || r.gender === gender);
+      const tanggal = getTanggal(), kegiatan = getKegiatan(), footer = buildFooterMentor();
+
+      if (fmt === "format1") {
+        const body = formatGroupedLines(filtered, groupMode, (r, i) => {
+          const rec = attendanceByKey[`${r.kelas}:${r.id}`] || {};
+          if (!rec.status) return `${i + 1}. ${r.name} -`;
+          const em = STATUS_META[rec.status].emoji;
+          return rec.status === "izin" && rec.alasan ? `${i + 1}. ${r.name} ${em} ${rec.alasan}` : `${i + 1}. ${r.name} ${em}`;
+        });
+        document.getElementById("hubPreview").value = `${buildHeaderWA(gender, tanggal)}\n\n${body}${footer}`;
+        return;
+      }
+
+      const times = fmt === "format2"
+        ? KEGIATAN_ORDER
+        : Array.from(document.querySelectorAll("#hubTimesChecks .time-cb:checked")).map(cb => cb.value);
+
+      const mapByCls = {};
+      await Promise.allSettled(getTargetClasses().map(async cls => {
+        mapByCls[cls] = (await fbRequest(`attendance/kelas_${cls}/${tanggal}`)) || {};
+      }));
+
+      const body = formatGroupedLines(filtered, groupMode, (r, i) => {
+        const seq = times.map(k => STATUS_META[mapByCls[r.kelas]?.[k]?.[r.id]?.status]?.emoji || "⬜").join("");
+        return seq ? `${i + 1}. ${r.name} ${seq}` : `${i + 1}. ${r.name}`;
+      });
+      document.getElementById("hubPreview").value = `${buildHeaderWA(gender, tanggal)}\n\n${body}${footer}`;
+    }
+
+    // Rekap (Default Format 2)
+    function setRekapMode(mode) {
+      document.querySelectorAll(".rekap-mode-btn").forEach(b => b.className = "rekap-mode-btn px-3 py-1.5 rounded-full text-xs " + (b.id === "rekapBtn-" + mode ? "font-extrabold bg-[#007f7a] text-white" : "font-bold bg-[#e6f2f1] text-[#005e5a]"));
+      const today = new Date(), s = document.getElementById("rekapStart"), e = document.getElementById("rekapEnd");
+      e.value = getTanggal();
+      if (mode === "harian") s.value = getTanggal();
+      else if (mode === "mingguan") { const d = new Date(today); d.setDate(today.getDate() - 6); s.value = formatDateLocal(d); }
+      else s.value = formatDateLocal(new Date(today.getFullYear(), today.getMonth(), 1));
+      generateRekap();
+    }
+
+    async function generateRekap() {
+      initTimesChecks();
+      const fmt = document.getElementById("rekapFormatSelect").value;
+      document.getElementById("rekapFormat3Box").classList.toggle("hidden", fmt !== "format3");
+
+      const startStr = document.getElementById("rekapStart").value || getTanggal();
+      const endStr = document.getElementById("rekapEnd").value || getTanggal();
+      let cur = new Date(startStr + "T00:00:00"), end = new Date(endStr + "T00:00:00");
+      if (cur > end) [cur, end] = [end, cur];
+      const dates = [];
+      while (cur <= end) { dates.push(formatDateLocal(cur)); cur.setDate(cur.getDate() + 1); }
+
+      const gender = getGenderFilter(), kegiatan = getKegiatan();
+      const filtered = rows.filter(r => gender === "all" || r.gender === gender);
+      const groupMode = getKelasFilter() === "all" ? "class_gender" : "class_only";
+      const footer = buildFooterMentor();
+
+      const dataByCls = {};
+      await Promise.allSettled(getTargetClasses().map(async cls => {
+        dataByCls[cls] = (await fbRequest(`attendance/kelas_${cls}`)) || {};
+      }));
+
+      if (fmt === "format2" || fmt === "format3") {
+        const times = fmt === "format2"
+          ? KEGIATAN_ORDER
+          : Array.from(document.querySelectorAll("#rekapTimesChecks .time-cb:checked")).map(cb => cb.value);
+
+        document.getElementById("rekapRuleNote").textContent = fmt === "format2"
+          ? "Format 2: deret 7 kegiatan (Shubuh s.d Tawasulan)."
+          : `Format 3: ${times.length} waktu terpilih.`;
+
+        const blocks = dates.map(d => {
+          const body = formatGroupedLines(filtered, groupMode, (r, i) => {
+            const seq = times.map(k => STATUS_META[dataByCls[r.kelas]?.[d]?.[k]?.[r.id]?.status]?.emoji || "⬜").join("");
+            return seq ? `${i + 1}. ${r.name} ${seq}` : `${i + 1}. ${r.name}`;
+          });
+          return `${buildHeaderWA(gender, d)}\n\n${body}`;
+        });
+        document.getElementById("rekapOutput").value = blocks.join("\n\n--------------------\n\n") + footer;
+        return;
+      }
+
+      const isMoreThanTwo = dates.length > 2;
+      document.getElementById("rekapRuleNote").textContent = isMoreThanTwo ? `${dates.length} hari (>2 hari): izin tanpa alasan.` : `${dates.length} hari: alasan izin dicantumkan.`;
+      const body = formatGroupedLines(filtered, groupMode, (r, i) => {
+        const allCls = dataByCls[r.kelas] || {};
+        if (dates.length === 1) {
+          const rec = allCls[dates[0]]?.[kegiatan]?.[r.id];
+          if (!rec?.status) return `${i + 1}. ${r.name} -`;
+          const em = STATUS_META[rec.status].emoji;
+          return rec.status === "izin" && rec.alasan ? `${i + 1}. ${r.name} ${em} ${rec.alasan}` : `${i + 1}. ${r.name} ${em}`;
+        }
+        const seq = dates.map(d => {
+          const rec = allCls[d]?.[kegiatan]?.[r.id];
+          if (!rec?.status) return "";
+          const em = STATUS_META[rec.status].emoji;
+          return (!isMoreThanTwo && rec.status === "izin" && rec.alasan) ? `${em} ${rec.alasan}` : em;
+        }).filter(Boolean).join("");
+        return `${i + 1}. ${r.name} ${seq || "-"}`;
+      });
+      document.getElementById("rekapOutput").value = `${buildHeaderWA(gender, endStr)}\n\n${body}${footer}`;
+    }
+
+    // Anggota
+    function parseNames(raw) {
+      return String(raw || "").replace(/[\u200B-\u200D\uFEFF]/g, "").split(/[\n,]+/).map(s => s.replace(/^\s*\d+[\.)\-:]?\s*/, "").trim()).filter(Boolean);
+    }
+    document.addEventListener("input", e => {
+      if (e.target.id === "smartMemberInput") document.getElementById("parsedPreview").textContent = `${parseNames(e.target.value).length} nama`;
+    });
+    async function addSmartMembers() {
+      const ta = document.getElementById("smartMemberInput"), names = parseNames(ta.value);
+      if (!names.length) return showToast("Masukkan nama");
+      const gender = document.getElementById("newMemberGender").value, cls = getManageClass();
+      const map = cacheLoad(`members_${cls}`) || {};
+      const existing = new Set(Object.values(map).map(m => (m.name || "").toLowerCase()));
+      const upd = {}; let added = 0;
+      names.forEach((name, i) => {
+        if (existing.has(name.toLowerCase())) return;
+        const id = "m_" + Date.now() + "_" + i;
+        map[id] = { name, gender }; upd[id] = { name, gender }; added++;
+      });
+      if (!added) return showToast("Nama sudah ada");
+      cacheSave(`members_${cls}`, map); ta.value = ""; document.getElementById("parsedPreview").textContent = "0 nama";
+      try { await fbRequest(`members/kelas_${cls}`, "PATCH", upd); showToast(`${added} ditambah`); } catch (_) { showToast("Disimpan lokal"); }
+      await loadData();
+    }
+    function renderManageMembers() {
+      const cls = getManageClass(), list = rows.filter(r => r.kelas === cls);
+      document.getElementById("manageMemberCount").textContent = list.length;
+      document.getElementById("manageMemberList").innerHTML = list.length ? list.map((r, i) => `
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+          <span class="text-sm font-semibold truncate">${i + 1}. ${escapeHtml(r.name)}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <select onchange="changeGender('${r.kelas}','${r.id}',this.value)" class="rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold">
+              <option value="ikhwan" ${r.gender === "ikhwan" ? "selected" : ""}>Ikhwan</option>
+              <option value="akhwat" ${r.gender === "akhwat" ? "selected" : ""}>Akhwat</option>
+            </select>
+            <button type="button" onclick="renameMember('${r.kelas}','${r.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">Edit</button>
+            <button type="button" onclick="deleteMember('${r.kelas}','${r.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Hapus</button>
+          </div>
+        </div>
+      `).join("") : `<div class="p-6 text-center text-sm text-slate-400">Kosong.</div>`;
+    }
+    async function changeGender(cls, id, g) {
+      const map = cacheLoad(`members_${cls}`) || {}; if (!map[id]) return;
+      map[id].gender = g; cacheSave(`members_${cls}`, map);
+      try { await fbRequest(`members/kelas_${cls}/${id}`, "PATCH", { gender: g }); } catch (_) {}
+      await loadData();
+    }
+    async function renameMember(cls, id) {
+      const map = cacheLoad(`members_${cls}`) || {};
+      const next = prompt("Ganti nama:", map[id]?.name || "");
+      if (!next || !next.trim()) return;
+      map[id].name = next.trim(); cacheSave(`members_${cls}`, map);
+      try { await fbRequest(`members/kelas_${cls}/${id}`, "PATCH", { name: next.trim() }); } catch (_) {}
+      await loadData();
+    }
+    async function deleteMember(cls, id) {
+      const map = cacheLoad(`members_${cls}`) || {};
+      if (!await askConfirm(`Hapus "${map[id]?.name}"?`)) return;
+      delete map[id]; cacheSave(`members_${cls}`, map);
+      try { await fbRequest(`members/kelas_${cls}/${id}`, "DELETE"); } catch (_) {}
+      await loadData();
+    }
+    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+    (function init() {
+      const today = getTodayStr();
+      document.getElementById("tanggalInput").value = today;
+      document.getElementById("rekapStart").value = today;
+      document.getElementById("rekapEnd").value = today;
+      initTimesChecks();
+      loadData();
+    })();
+  </script>
+</body>
+</html>
